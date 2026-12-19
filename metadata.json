@@ -1,6 +1,0 @@
-{
-  "name": "ScreenWatch Monitor",
-  "description": "Consent-first continuous PC screen monitoring, adaptive capture, live relay, and timeline playback platform for 2 to 4 hour sessions.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
