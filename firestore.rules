@@ -1,0 +1,367 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'adarshrawat9679@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Entity Validators (Pillar 2: Validation Blueprints)
+    function isValidUserPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'department', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.role is string && data.role in ['host', 'agent', 'admin'] &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data, userId) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'grantedBy', 'createdAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSession(data, sessionId) {
+      return data.keys().hasAll([
+          'id', 'title', 'hostId', 'hostName', 'agentId', 'agentDeviceName',
+          'captureMode', 'targetFps', 'resolution', 'maxDurationMinutes',
+          'status', 'consentGranted', 'warning15Sent', 'warning5Sent',
+          'windowTitleTracking', 'allowAgentPause', 'retentionDays',
+          'estimatedStorageMb', 'actualBytes', 'frameCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'hostId', 'hostName', 'agentId', 'agentDeviceName',
+          'captureMode', 'targetFps', 'resolution', 'maxDurationMinutes',
+          'status', 'consentGranted', 'warning15Sent', 'warning5Sent',
+          'windowTitleTracking', 'allowAgentPause', 'retentionDays',
+          'estimatedStorageMb', 'actualBytes', 'frameCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == sessionId &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        isValidId(data.hostId) &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 100 &&
+        isValidId(data.agentId) &&
+        data.agentDeviceName is string && data.agentDeviceName.size() >= 1 && data.agentDeviceName.size() <= 100 &&
+        data.captureMode in ['adaptive_video', 'delta_keyframes'] &&
+        data.targetFps is number && data.targetFps >= 1 && data.targetFps <= 15 &&
+        data.resolution in ['720p', '1080p'] &&
+        data.maxDurationMinutes is number && data.maxDurationMinutes >= 15 && data.maxDurationMinutes <= 240 &&
+        data.status in ['pending_consent', 'active', 'paused', 'ended'] &&
+        data.consentGranted is bool &&
+        data.warning15Sent is bool &&
+        data.warning5Sent is bool &&
+        data.windowTitleTracking is bool &&
+        data.allowAgentPause is bool &&
+        data.retentionDays is number && data.retentionDays in [7, 30, 90] &&
+        data.estimatedStorageMb is number && data.estimatedStorageMb >= 0 && data.estimatedStorageMb <= 20000 &&
+        data.actualBytes is number && data.actualBytes >= 0 &&
+        data.frameCount is number && data.frameCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSessionMarker(data, sessionId, markerId) {
+      return data.keys().hasAll(['id', 'sessionId', 'actorId', 'type', 'offsetSec', 'label', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'sessionId', 'actorId', 'type', 'offsetSec', 'label', 'activeApp', 'frameRef', 'createdAt']) &&
+        data.id == markerId &&
+        data.sessionId == sessionId &&
+        isValidId(data.id) &&
+        isValidId(data.sessionId) &&
+        isValidId(data.actorId) &&
+        data.type in ['start', 'pause', 'resume', 'warning_15m', 'warning_5m', 'reconnect', 'keyframe', 'window_change', 'bookmark', 'stop'] &&
+        data.offsetSec is number && data.offsetSec >= 0 && data.offsetSec <= 14400 &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 180 &&
+        (!('activeApp' in data) || (data.activeApp is string && data.activeApp.size() <= 120)) &&
+        (!('frameRef' in data) || (data.frameRef is string && data.frameRef.size() <= 240)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll(['id', 'sessionId', 'actorId', 'actorName', 'action', 'deviceId', 'durationSec', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'sessionId', 'actorId', 'actorName', 'action', 'deviceId', 'durationSec', 'details', 'createdAt']) &&
+        data.id == logId &&
+        isValidId(data.id) &&
+        isValidId(data.sessionId) &&
+        isValidId(data.actorId) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+        data.action in [
+          'session_created', 'consent_granted', 'consent_declined',
+          'session_paused', 'session_resumed', 'session_stopped',
+          'auto_stopped', 'playback_viewed', 'log_exported',
+          'policy_updated', 'session_deleted'
+        ] &&
+        data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 100 &&
+        data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 14400 &&
+        data.details is string && data.details.size() <= 300 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWorkspacePolicy(data, policyId) {
+      return data.keys().hasAll([
+          'id', 'defaultRetentionDays', 'maxSessionMinutes',
+          'allowAgentPause', 'requireWindowTitleConsent',
+          'defaultCaptureMode', 'defaultFps', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'defaultRetentionDays', 'maxSessionMinutes',
+          'allowAgentPause', 'requireWindowTitleConsent',
+          'defaultCaptureMode', 'defaultFps', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.id == policyId &&
+        isValidId(data.id) &&
+        data.defaultRetentionDays is number && data.defaultRetentionDays in [7, 30, 90] &&
+        data.maxSessionMinutes is number && data.maxSessionMinutes >= 15 && data.maxSessionMinutes <= 240 &&
+        data.allowAgentPause is bool &&
+        data.requireWindowTitleConsent is bool &&
+        data.defaultCaptureMode in ['adaptive_video', 'delta_keyframes'] &&
+        data.defaultFps is number && data.defaultFps >= 1 && data.defaultFps <= 15 &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    // Users public profile (no PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isValidUserPublicProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwner(userId) && incoming().role in ['host', 'agent']) ||
+          isAdmin()
+        );
+      allow update: if isValidId(userId) &&
+        isValidUserPublicProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'department', 'updatedAt']) &&
+            incoming().role in ['host', 'agent']
+          ) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) &&
+          docId == 'info' &&
+          isOwner(userId) &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) &&
+          docId == 'info' &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    // Admins RBAC registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isAdmin() &&
+        isValidAdminGrant(incoming(), userId) &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Monitoring Sessions
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isVerifiedUser() && (
+        existing().hostId == request.auth.uid ||
+        existing().agentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.hostId == request.auth.uid ||
+        resource.data.agentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(sessionId) &&
+        isVerifiedUser() &&
+        isValidSession(incoming(), sessionId) &&
+        incoming().hostId == request.auth.uid &&
+        incoming().status == 'pending_consent' &&
+        incoming().consentGranted == false &&
+        incoming().actualBytes == 0 &&
+        incoming().frameCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(sessionId) &&
+        isVerifiedUser() &&
+        isValidSession(incoming(), sessionId) &&
+        incoming().id == existing().id &&
+        incoming().hostId == existing().hostId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            (existing().hostId == request.auth.uid || existing().agentId == request.auth.uid) &&
+            existing().status != 'ended' &&
+            (
+              (
+                existing().status == 'pending_consent' &&
+                incoming().status == 'active' &&
+                incoming().consentGranted == true &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'consentGranted', 'updatedAt'])
+              ) ||
+              (
+                existing().status in ['active', 'paused'] &&
+                incoming().status in ['active', 'paused'] &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              ) ||
+              (
+                existing().status == 'active' &&
+                incoming().status == 'active' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['actualBytes', 'frameCount', 'warning15Sent', 'warning5Sent', 'updatedAt'])
+              ) ||
+              (
+                incoming().status == 'ended' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actualBytes', 'frameCount', 'warning15Sent', 'warning5Sent', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(sessionId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().hostId == request.auth.uid && existing().status == 'ended')
+      );
+
+      // Subcollection: Timeline Markers (Master Gate)
+      match /markers/{markerId} {
+        allow get: if isValidId(sessionId) && isValidId(markerId) && isVerifiedUser() && (
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.hostId == request.auth.uid ||
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.agentId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isValidId(sessionId) && isVerifiedUser() && (
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.hostId == request.auth.uid ||
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.agentId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidId(sessionId) && isValidId(markerId) &&
+          isVerifiedUser() &&
+          isValidSessionMarker(incoming(), sessionId, markerId) &&
+          incoming().actorId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+          (
+            get(/databases/$(database)/documents/sessions/$(sessionId)).data.hostId == request.auth.uid ||
+            get(/databases/$(database)/documents/sessions/$(sessionId)).data.agentId == request.auth.uid ||
+            isAdmin()
+          );
+        allow update: if false;
+        allow delete: if isValidId(sessionId) && isValidId(markerId) && isAdmin();
+      }
+    }
+
+    // Immutable Audit Logs
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isVerifiedUser() && (
+        existing().actorId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.actorId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(logId) &&
+        isVerifiedUser() &&
+        isValidAuditLog(incoming(), logId) &&
+        incoming().actorId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Workspace Policies
+    match /policies/{policyId} {
+      allow get: if isValidId(policyId) && isVerifiedUser();
+      allow list: if isAdmin();
+      allow create: if isValidId(policyId) &&
+        isAdmin() &&
+        isValidWorkspacePolicy(incoming(), policyId) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(policyId) &&
+        isAdmin() &&
+        isValidWorkspacePolicy(incoming(), policyId) &&
+        incoming().id == existing().id &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'defaultRetentionDays', 'maxSessionMinutes', 'allowAgentPause',
+          'requireWindowTitleConsent', 'defaultCaptureMode', 'defaultFps',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

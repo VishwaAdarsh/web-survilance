@@ -1,0 +1,398 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public workspace profile and non-privileged role metadata for a ScreenWatch Monitor user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["host", "agent", "admin"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for a workspace user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Explicit admin RBAC marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "MonitoringSession": {
+      "title": "MonitoringSession",
+      "description": "Continuous 15m-4h screen monitoring session metadata and lifecycle state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "agentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agentDeviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "captureMode": {
+          "type": "string",
+          "enum": ["adaptive_video", "delta_keyframes"]
+        },
+        "targetFps": {
+          "type": "number"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": ["720p", "1080p"]
+        },
+        "maxDurationMinutes": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_consent", "active", "paused", "ended"]
+        },
+        "consentGranted": {
+          "type": "boolean"
+        },
+        "warning15Sent": {
+          "type": "boolean"
+        },
+        "warning5Sent": {
+          "type": "boolean"
+        },
+        "windowTitleTracking": {
+          "type": "boolean"
+        },
+        "allowAgentPause": {
+          "type": "boolean"
+        },
+        "retentionDays": {
+          "type": "number"
+        },
+        "estimatedStorageMb": {
+          "type": "number"
+        },
+        "actualBytes": {
+          "type": "number"
+        },
+        "frameCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "hostId",
+        "hostName",
+        "agentId",
+        "agentDeviceName",
+        "captureMode",
+        "targetFps",
+        "resolution",
+        "maxDurationMinutes",
+        "status",
+        "consentGranted",
+        "warning15Sent",
+        "warning5Sent",
+        "windowTitleTracking",
+        "allowAgentPause",
+        "retentionDays",
+        "estimatedStorageMb",
+        "actualBytes",
+        "frameCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SessionMarker": {
+      "title": "SessionMarker",
+      "description": "Timeline marker or indexed keyframe event within a monitoring session.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["start", "pause", "resume", "warning_15m", "warning_5m", "reconnect", "keyframe", "window_change", "bookmark", "stop"]
+        },
+        "offsetSec": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "activeApp": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "frameRef": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "sessionId", "actorId", "type", "offsetSec", "label", "createdAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable compliance audit record for monitoring actions and exports.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "session_created",
+            "consent_granted",
+            "consent_declined",
+            "session_paused",
+            "session_resumed",
+            "session_stopped",
+            "auto_stopped",
+            "playback_viewed",
+            "log_exported",
+            "policy_updated",
+            "session_deleted"
+          ]
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "sessionId", "actorId", "actorName", "action", "deviceId", "durationSec", "details", "createdAt"]
+    },
+    "WorkspacePolicy": {
+      "title": "WorkspacePolicy",
+      "description": "Workspace retention, privacy, and session duration guardrails.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "defaultRetentionDays": {
+          "type": "number"
+        },
+        "maxSessionMinutes": {
+          "type": "number"
+        },
+        "allowAgentPause": {
+          "type": "boolean"
+        },
+        "requireWindowTitleConsent": {
+          "type": "boolean"
+        },
+        "defaultCaptureMode": {
+          "type": "string",
+          "enum": ["adaptive_video", "delta_keyframes"]
+        },
+        "defaultFps": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "defaultRetentionDays",
+        "maxSessionMinutes",
+        "allowAgentPause",
+        "requireWindowTitleConsent",
+        "defaultCaptureMode",
+        "defaultFps",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public workspace profile without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII document for user email."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Admin role assignment registry."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/MonitoringSession" },
+      "description": "Monitoring session lifecycle records."
+    },
+    "/sessions/{sessionId}/markers/{markerId}": {
+      "schema": { "$ref": "#/entities/SessionMarker" },
+      "description": "Timeline markers and indexed keyframes for a session."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Immutable compliance audit logs."
+    },
+    "/policies/{policyId}": {
+      "schema": { "$ref": "#/entities/WorkspacePolicy" },
+      "description": "Workspace retention and consent policies."
+    }
+  }
+}
